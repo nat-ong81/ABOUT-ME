@@ -532,3 +532,5 @@ body.is-veiled .view, body.is-veiled .top, body.is-veiled .foot { visibility: hi
 .tedit .input--area { min-height: 36px; }
 
 .form > .form__section:first-child { border-top: 0; padding-top: 4px; }
+.plan-result__plus { width: 12px; text-align: center; font: 400 16px/1 var(--head); }
+.plan-result--custom { color: var(--ink-2); }

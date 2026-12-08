@@ -9,7 +9,7 @@ import { PLAN_COLORS, PLAN_REACTIONS } from '../config.js';
 import { navigate } from '../router.js';
 import { spread, act, filters, field, input, textarea, formActions, sectionLabel, toast } from '../ui/components.js';
 import { inventoryView } from '../domain/model.js';
-import { toISO, parseISO, todayISO, MONTHS, pad2, fmtDate } from '../util.js';
+import { toISO, parseISO, todayISO, MONTHS, pad2, fmtDate, uid } from '../util.js';
 
 const HOME = { label: 'Home', href: '#/' };
 const PLANNER = { label: 'Planner', href: '#/planner' };
@@ -34,9 +34,12 @@ async function load() {
   return { days: new Map(plan.map((d) => [d.id, d])), inv: new Map(inventory.map((i) => [i.id, i])), inventory, byId, label };
 }
 
+// An entry is an inventory item { inv, name } or a typed-in one { cid, name, color }.
+const keyOf = (e) => e.inv || e.cid;
+const entryColor = (e, ctx) => colorOf(ctx.inv.get(e.inv) || { id: keyOf(e), color: e.color });
 function chip(entry, ctx) {
   const item = ctx.inv.get(entry.inv);
-  return tint(h('span', { class: 'chip' }, item ? ctx.label(item) : entry.name || 'Removed item'), colorOf(item || { id: entry.inv }));
+  return tint(h('span', { class: 'chip' }, item ? ctx.label(item) : entry.name || 'Removed item'), entryColor(entry, ctx));
 }
 
 // ---- week / month -------------------------------------------------------------
@@ -50,7 +53,10 @@ export async function plannerPage({ query }) {
   const used = new Map();
   const day = (iso, count = true) => {
     const d = ctx.days.get(iso);
-    if (d && count) for (const e of [...(d.am || []), ...(d.pm || [])]) used.set(e.inv, (used.get(e.inv) || 0) + 1);
+    if (d && count) for (const e of [...(d.am || []), ...(d.pm || [])]) {
+      const k = e.inv || `custom:${(e.name || '').toLowerCase()}`;
+      used.set(k, { e, n: (used.get(k)?.n || 0) + 1 });
+    }
     return d;
   };
 
@@ -87,7 +93,7 @@ export async function plannerPage({ query }) {
       const entries = [...(doc?.am || []), ...(doc?.pm || [])];
       cells.push(h('a', { class: 'mcell' + (inMonth ? '' : ' is-out') + (iso === today ? ' is-today' : ''), href: `#/planner/day/${iso}`, 'aria-label': fmtDate(iso) },
         h('span', { class: 'mcell__num' }, String(d.getDate())),
-        entries.slice(0, 4).map((e) => tint(h('span', { class: 'mcell__bar' }), colorOf(ctx.inv.get(e.inv) || { id: e.inv }))),
+        entries.slice(0, 4).map((e) => tint(h('span', { class: 'mcell__bar' }), entryColor(e, ctx))),
         entries.length > 4 && h('span', { class: 'mcell__more' }, `+${entries.length - 4}`),
         (doc?.reactions?.length || doc?.note) && h('span', { class: 'mcell__react', title: 'Reaction noted' })));
     }
@@ -95,8 +101,8 @@ export async function plannerPage({ query }) {
   }
 
   const legend = used.size && h('div', { class: 'legend' }, sectionLabel(`Used this ${view}`),
-    h('ul', { class: 'legend__list' }, [...used].sort((a, b) => b[1] - a[1]).map(([id, n]) => h('li', null,
-      chip({ inv: id, name: 'Removed item' }, ctx), h('span', { class: 'legend__n' }, `${n} ${n === 1 ? 'time' : 'times'}`)))));
+    h('ul', { class: 'legend__list' }, [...used.values()].sort((a, b) => b.n - a.n).map(({ e, n }) => h('li', null,
+      chip(e, ctx), h('span', { class: 'legend__n' }, `${n} ${n === 1 ? 'time' : 'times'}`)))));
 
   return {
     crumbs: [HOME, { label: 'Planner' }],
@@ -124,7 +130,7 @@ export async function plannerDay({ params }) {
   const existing = ctx.days.get(iso);
   const state = { am: [...(existing?.am || [])], pm: [...(existing?.pm || [])], reactions: new Set(existing?.reactions || []) };
   const colors = new Map();
-  const colourFor = (id) => colors.get(id) || colorOf(ctx.inv.get(id) || { id });
+  const colourFor = (e) => colors.get(keyOf(e)) || entryColor(e, ctx);
   let slot = 'am';
 
   const lists = { am: h('ul', { class: 'plan-list' }), pm: h('ul', { class: 'plan-list' }) };
@@ -133,11 +139,11 @@ export async function plannerDay({ params }) {
       const item = ctx.inv.get(e.inv);
       const name = item ? ctx.label(item) : e.name || 'Removed item';
       const palette = h('div', { class: 'palette', hidden: true }, PLAN_COLORS.map((c) => tint(h('button', {
-        class: 'swatch', type: 'button', 'aria-label': c.name, 'aria-pressed': String(colourFor(e.inv) === c.hex),
-        onclick: () => { colors.set(e.inv, c.hex); drawList('am'); drawList('pm'); drawResults(); },
+        class: 'swatch', type: 'button', 'aria-label': c.name, 'aria-pressed': String(colourFor(e) === c.hex),
+        onclick: () => { colors.set(keyOf(e), c.hex); drawList('am'); drawList('pm'); },
       }), c.hex)));
       return h('li', { class: 'plan-item' },
-        tint(h('button', { class: 'swatch', type: 'button', 'aria-label': `Change colour of ${name}`, onclick: () => { palette.hidden = !palette.hidden; } }), colourFor(e.inv)),
+        tint(h('button', { class: 'swatch', type: 'button', 'aria-label': `Change colour of ${name}`, onclick: () => { palette.hidden = !palette.hidden; } }), colourFor(e)),
         h('span', { class: 'plan-item__name' }, name),
         h('button', { class: 'act act--quiet', type: 'button', onclick: () => { state[s].splice(i, 1); drawList(s); drawResults(); } }, 'Remove'),
         palette);
@@ -147,21 +153,32 @@ export async function plannerDay({ params }) {
   const active = ctx.inventory.filter((i) => !i.archived)
     .map((i) => ({ id: i.id, name: ctx.label(i), shade: inventoryView(i, ctx.byId).shade }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const search = input({ type: 'search', placeholder: 'Search inventory…', 'aria-label': 'Search inventory', autocapitalize: 'off', enterkeyhint: 'done' });
+  const search = input({ type: 'search', placeholder: 'Search inventory, or type a product…', 'aria-label': 'Search inventory', autocapitalize: 'off', enterkeyhint: 'done' });
   const results = h('ul', { class: 'plan-results' });
   let hits = [];
-  const addHit = (a) => { state[slot].push({ inv: a.id, name: a.name }); search.value = ''; drawList(slot); drawResults(); };
+  const done = () => { search.value = ''; drawList(slot); drawResults(); };
+  const addHit = (a) => { state[slot].push({ inv: a.id, name: a.name }); done(); };
+  const addCustom = (name) => { state[slot].push({ cid: uid(), name }); done(); };
+  // Nothing is listed until you type: then matching inventory items, plus the
+  // typed text itself for anything that is not in the inventory.
   function drawResults() {
-    const q = search.value.trim().toLowerCase();
-    const taken = new Set(state[slot].map((e) => e.inv));
-    hits = active.filter((a) => !taken.has(a.id) && (!q || `${a.name} ${a.shade}`.toLowerCase().includes(q))).slice(0, q ? 8 : 6);
-    results.replaceChildren(...(hits.length
-      ? hits.map((a) => h('li', null, h('button', { class: 'plan-result', type: 'button', onclick: () => addHit(a) },
-        tint(h('span', { class: 'swatch swatch--small' }), colourFor(a.id)), h('span', null, a.name), a.shade && h('span', { class: 'plan-result__shade' }, a.shade))))
-      : [h('li', { class: 'sheet__empty' }, active.length ? 'No matching items.' : 'Your inventory is empty. Add products under Inventory first.')]));
+    const typed = search.value.trim();
+    const q = typed.toLowerCase();
+    const taken = new Set(state[slot].map((e) => e.inv).filter(Boolean));
+    hits = q ? active.filter((a) => !taken.has(a.id) && `${a.name} ${a.shade}`.toLowerCase().includes(q)).slice(0, 8) : [];
+    results.replaceChildren(...hits.map((a) => h('li', null, h('button', { class: 'plan-result', type: 'button', onclick: () => addHit(a) },
+      tint(h('span', { class: 'swatch swatch--small' }), colourFor({ inv: a.id })), h('span', null, a.name), a.shade && h('span', { class: 'plan-result__shade' }, a.shade)))),
+    typed ? h('li', null, h('button', { class: 'plan-result plan-result--custom', type: 'button', onclick: () => addCustom(typed) },
+      h('span', { class: 'plan-result__plus', 'aria-hidden': 'true' }, '+'), h('span', null, `Add “${typed}”`), h('span', { class: 'plan-result__shade' }, 'not in inventory'))) : null);
   }
   search.addEventListener('input', drawResults);
-  search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (hits[0] && search.value.trim()) addHit(hits[0]); } });
+  search.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const typed = search.value.trim();
+    if (!typed) return;
+    hits[0] ? addHit(hits[0]) : addCustom(typed);
+  });
 
   const slotGroup = h('div', { class: 'status status--loose', role: 'group', 'aria-label': 'Add to' }, ['am', 'pm'].map((s) => h('button', {
     class: 'status__opt', type: 'button', 'aria-pressed': String(slot === s),
@@ -179,6 +196,7 @@ export async function plannerDay({ params }) {
 
   const form = h('form', { class: 'form', novalidate: true, onsubmit: async (e) => {
     e.preventDefault();
+    for (const s of ['am', 'pm']) state[s] = state[s].map((e) => (e.cid && colors.has(e.cid) ? { ...e, color: colors.get(e.cid) } : e));
     const doc = { id: iso, am: state.am, pm: state.pm, reactions: PLAN_REACTIONS.filter((r) => state.reactions.has(r)), note: note.value.trim(), updatedAt: Date.now() };
     if (!doc.am.length && !doc.pm.length && !doc.reactions.length && !doc.note) await db.remove('plan', iso);
     else await db.put('plan', doc);
@@ -195,6 +213,6 @@ export async function plannerDay({ params }) {
 
   return {
     crumbs: [HOME, PLANNER, { label: `${date.getDate()} ${MONTHS[date.getMonth()].slice(0, 3)}` }],
-    node: spread({ kicker: `Planner, ${date.getFullYear()}`, title: `${DAYS[(date.getDay() + 6) % 7]} ${date.getDate()} ${MONTHS[date.getMonth()]}`, lede: 'Tap a colour dot to change a product’s highlight.' }, form),
+    node: spread({ kicker: `Planner, ${date.getFullYear()}`, title: `${DAYS[(date.getDay() + 6) % 7]} ${date.getDate()} ${MONTHS[date.getMonth()]}` }, form),
   };
 }

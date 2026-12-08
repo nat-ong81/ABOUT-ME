@@ -4,7 +4,7 @@
 export const APP = {
   id: 'index-of-me',
   name: 'About Me',
-  version: '2.0.0',
+  version: '2.0.1',
   schema: 2,
 };
 
