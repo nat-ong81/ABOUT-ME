@@ -5,10 +5,11 @@
 // Any replacement (for example SQLite through Capacitor) only has to provide
 // the same async methods: all, get, put, putMany, remove, clear.
 
-export const STORES = ['records', 'me', 'groups', 'products', 'inventory', 'files'];
+// 'plan' (planner days) and 'notes' arrived in version 2 of the database.
+export const STORES = ['records', 'me', 'groups', 'products', 'inventory', 'files', 'plan', 'notes'];
 
 export class IndexedDbStore {
-  constructor(name = 'index-of-me', version = 1) {
+  constructor(name = 'index-of-me', version = 2) {
     this.name = name;
     this.version = version;
     this.kind = 'indexeddb';

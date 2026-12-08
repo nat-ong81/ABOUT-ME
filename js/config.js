@@ -4,8 +4,8 @@
 export const APP = {
   id: 'index-of-me',
   name: 'About Me',
-  version: '1.3.2',
-  schema: 1,
+  version: '2.0.0',
+  schema: 2,
 };
 
 export const SECTIONS = [
@@ -14,7 +14,22 @@ export const SECTIONS = [
   { no: '03', id: 'care', name: 'Self-care' },
   { no: '04', id: 'inventory', name: 'Inventory' },
   { no: '05', id: 'reminders', name: 'Reminders' },
+  { no: '06', id: 'planner', name: 'Planner' },
 ];
+
+// Planner highlight colours: soft enough to sit in the grey palette, dark text on all of them.
+export const PLAN_COLORS = [
+  { name: 'Rose', hex: '#e9b8bd' },
+  { name: 'Apricot', hex: '#f1cfa6' },
+  { name: 'Butter', hex: '#ece29c' },
+  { name: 'Sage', hex: '#bcd6b5' },
+  { name: 'Sky', hex: '#aecde3' },
+  { name: 'Lilac', hex: '#cdbbe6' },
+  { name: 'Sand', hex: '#dccab3' },
+  { name: 'Stone', hex: '#c4c4c4' },
+];
+
+export const PLAN_REACTIONS = ['Calm', 'Glowing', 'Dryness', 'Oily', 'Redness', 'Breakout', 'Itching', 'Stinging', 'Flaking'];
 
 // `keywords` are only used by search, so that "dentist" finds dental visits.
 export const RECORD_TYPES = [

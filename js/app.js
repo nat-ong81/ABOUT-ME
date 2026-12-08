@@ -23,6 +23,8 @@ import { inventoryList, inventoryArchive, inventoryForm } from './views/inventor
 import { remindersPage } from './views/reminders.js';
 import { searchPage } from './views/search.js';
 import { settingsPage } from './views/settings.js';
+import { notesList, noteDetail, noteForm } from './views/notes.js';
+import { plannerPage, plannerDay } from './views/planner.js';
 
 const outlet = document.getElementById('view');
 const crumbsEl = document.getElementById('crumbs');
@@ -64,6 +66,12 @@ defineRoutes([
   ['inventory/new', inventoryForm],
   ['inventory/:id/edit', inventoryForm],
   ['reminders', remindersPage],
+  ['reminders/notes', notesList],
+  ['reminders/notes/new', noteForm],
+  ['reminders/notes/:id', noteDetail],
+  ['reminders/notes/:id/edit', noteForm],
+  ['planner', plannerPage],
+  ['planner/day/:date', plannerDay],
   ['search', searchPage],
   ['settings', settingsPage],
 ], notFound);

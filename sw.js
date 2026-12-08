@@ -5,7 +5,7 @@
 //
 // Change VERSION whenever any file below changes, so installed copies update.
 
-const VERSION = '1.3.2';
+const VERSION = '2.0.0';
 const SHELL = 'iom-shell-' + VERSION;
 const ASSETS = [
   './',
@@ -39,6 +39,8 @@ const ASSETS = [
   './js/views/home.js',
   './js/views/inventory.js',
   './js/views/me.js',
+  './js/views/notes.js',
+  './js/views/planner.js',
   './js/views/records.js',
   './js/views/reminders.js',
   './js/views/search.js',

@@ -85,6 +85,18 @@ storage, write three classes with the same methods and construct them there.
 
 Dates are `YYYY-MM-DD` strings. Every row also has `createdAt` / `updatedAt`.
 
+## Added in 2.0
+
+- 06 Planner (`js/views/planner.js`): week and month views of products used
+  morning and evening, picked from Inventory by search, each highlighted in its
+  own colour (stored as `color` on the inventory item), plus skin and body
+  reactions and notes per day. One document per day in the new `plan` store.
+- Notes under Reminders (`js/views/notes.js`): text plus an optional table,
+  shown as a grid on wide screens and as cards on a phone. New `notes` store;
+  a starter "Skincare actives" note is added once.
+- The database moved to version 2 (two new stores); existing data is kept.
+  Backups now carry `schema: 2`.
+
 ## Added in 1.3
 
 - Back arrow fixed at the bottom left of every page except home.

@@ -22,6 +22,7 @@ export async function remindersPage({ query }) {
     { id: 'upcoming', name: 'Upcoming', href: '#/reminders', count: count('upcoming') || null },
     { id: 'overdue', name: 'Overdue', href: '#/reminders?show=overdue', count: count('overdue') || null },
     { id: 'all', name: 'All', href: '#/reminders?show=all' },
+    { id: 'notes', name: 'Notes', href: '#/reminders/notes' },
   ], show, { label: 'Show' }));
 
   if (!shown.length) {

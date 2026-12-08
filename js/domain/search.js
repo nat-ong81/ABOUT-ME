@@ -85,5 +85,11 @@ export async function searchAll(query) {
 
   if (reminderHits.length) out.push({ id: 'reminders', no: '05', name: 'Reminders', items: reminderHits });
 
+  // Notes (under Reminders), including the cells of their tables
+  const noteHits = (await db.all('notes'))
+    .filter((n) => matches([n.title, n.text, ...(n.table?.columns || []), ...(n.table?.rows || []).flat()].join(' '), words))
+    .map((n) => ({ href: `#/reminders/notes/${n.id}`, label: 'Note', title: n.title, sub: (n.text || '').split('\n')[0] }));
+  if (noteHits.length) out.push({ id: 'notes', no: '05', name: 'Notes', items: noteHits });
+
   return { total: out.reduce((n, g) => n + g.items.length, 0), groups: out };
 }
